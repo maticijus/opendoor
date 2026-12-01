@@ -37,6 +37,16 @@ agentic-web
     site/assistant.css            from templates/assistant.css
     site/tests/site.test.mjs      from templates/tests/agentified.test.mjs
 
+  Modified copy:
+    fixtures/site-fixed/ is fixtures/site-prefix/ with runtime/ui.js and
+    runtime/README.md taken from an accessibility change to agentic-web that is not
+    part of the upstream commit above. fixtures/site-fixed/FIXTURE.md names the files.
+
+axe-core
+  Source: https://github.com/dequelabs/axe-core
+  Version: 4.14.1, installed from npm and not copied into this repository
+  Licence: Mozilla Public License 2.0 (node_modules/axe-core/LICENSE)
+
 nsdeploy
   The browser runtime in every runtime/ folder above is agentic-web's edited copy of
   the nsdeploy browser runtime, https://github.com/cognizant-ai-lab/nsdeploy, at
