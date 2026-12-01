@@ -22,3 +22,7 @@ jobs:
         with:
           node-version: 26
       - run: npm run gate
+      # The lockfile pins the packages, and the playwright package pins the browser build.
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - run: npm test
