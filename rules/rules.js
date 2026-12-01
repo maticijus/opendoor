@@ -266,7 +266,7 @@ export function checkRuntimeSource(text) {
     const match = find.exec(text);
     if (!match) continue;
     const line = text.slice(0, match.index).split("\n").length;
-    outcomes[id] = bad(match[0], text) ? [`runtime/ui.js:${line}`, "The runtime code shows this defect pattern, or not the repair the rule looks for."] : null;
+    outcomes[id] = bad(match[0], text) ? [`runtime/ui.js:${line}`, "The runtime code has the known defect pattern or lacks the repair this rule looks for."] : null;
   }
   return report(SOURCE_IDS, "from source", outcomes);
 }
