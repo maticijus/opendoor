@@ -1,0 +1,13 @@
+{
+  "name": "opendoor",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "gate": "node scripts/gate.mjs",
+    "e2e:spec6": "node --test \"e2e/spec6/*.test.mjs\""
+  }
+}
