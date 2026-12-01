@@ -26,7 +26,7 @@ export const CATALOG = {
   },
   D4: {
     wcag: ["2.4.3 (A)"],
-    fix: "Before you disable the controls of a form or choice card, move focus to an element that stays usable, such as the card (tabindex -1) or the chat input.",
+    fix: 'Before you disable the controls of a form or choice card, move focus to an element that stays usable, such as the card (with tabindex="-1") or the chat input.',
   },
   D5: {
     wcag: ["4.1.3 (AA)", "2.4.3 (A)"],
@@ -38,7 +38,7 @@ export const CATALOG = {
   },
   D7: {
     wcag: ["4.1.2 (A)"],
-    fix: "Set aria-pressed on the developer toggle each time its state changes.",
+    fix: "Set aria-pressed (or aria-expanded, since it shows a panel) on the developer toggle each time its state changes.",
   },
   D8: {
     wcag: ["1.3.1 (A)"],
@@ -57,9 +57,9 @@ export const CATALOG = {
     fix: 'Start each chat message with text that names its author, such as "You:" or "Assistant:", hidden visually if needed.',
   },
   D12: {
-    wcag: ["3.3.2 (A)"],
+    wcag: ["3.3.2 (A)", "4.1.2 (A)"],
     borderline: true,
-    fix: "Give the chat input a <label> that stays the same during a turn, hidden visually if needed.",
+    fix: "Give the chat input a <label> whose text stays the same during a turn. A visible label also helps sighted visitors; a visually hidden one fixes only the name a screen reader reads.",
   },
   CONSENT: {
     wcag: ["4.1.3 (AA)", "2.4.3 (A)"],
@@ -132,12 +132,27 @@ export function watchPage(doc) {
   return seen;
 }
 
-// A rule on a set of elements: none on screen, all fine, or some bad.
-const each = (elements, where, isBad, describe) => {
+// A rule on a set of elements: none on screen, all fine, or some bad. The detail ends in
+// the count, so it reads the same for one element and for many.
+const each = (elements, where, isBad, what, note = "") => {
   if (!elements.length) return undefined;
   const bad = elements.filter(isBad).length;
-  return bad ? [where, `${bad} of ${elements.length} ${describe}`] : null;
+  return bad ? [where, `${what}: ${bad} of ${elements.length}.${note}`] : null;
 };
+
+const NOT_FOCUS = " Focus and announcement are not checked.";
+
+// The agent details panel is judged only while it is on screen. A closed native dialog
+// has no hidden attribute, so its open state is what counts.
+function detailsPanel(doc) {
+  const el = doc.querySelector("#ns-modal:not([hidden])");
+  if (!el) return undefined;
+  const selector = 'dialog,[role="dialog"]';
+  const dialog = el.closest(selector) || el.querySelector(selector);
+  if (dialog?.matches("dialog:not([open])") || !el.getClientRects().length) return undefined;
+  const modal = dialog && (dialog.getAttribute("aria-modal") === "true" || dialog.matches(":modal"));
+  return modal && named(dialog) ? null : ["#ns-modal", "The open agent details panel is not a named modal dialog."];
+}
 
 function pageRules(doc, watch) {
   const $ = (selector) => doc.querySelector(selector);
@@ -156,26 +171,21 @@ function pageRules(doc, watch) {
       "The message list is in no live region. Screen reader output is not tested."),
     D2: each(all(".ns-anode"), ".ns-anode",
       (el) => el.tagName !== "BUTTON" && !(el.getAttribute("role") === "button" && el.tabIndex >= 0),
-      "agent cards cannot be operated by keyboard."),
-    D3: one("#ns-modal:not([hidden])",
-      (el) => {
-        const dialog = el.closest('dialog,[role="dialog"]') || el.querySelector('dialog,[role="dialog"]');
-        if (!dialog) return true;
-        const modal = dialog.matches(":modal") || dialog.getAttribute("aria-modal") === "true";
-        return !(modal && named(dialog));
-      },
-      "The open agent details panel is not a named modal dialog."),
-    D4: watch?.locks ? (watch.lost ? [".ns-widget", `Focus fell to the page body ${watch.lost} of ${watch.locks} times a card was locked.`] : null) : undefined,
+      "Agent cards the keyboard cannot operate"),
+    D3: detailsPanel(doc),
+    D4: watch?.locks
+      ? (watch.lost ? [".ns-widget", `Card locks after which focus fell to the page body: ${watch.lost} of ${watch.locks}.`] : null)
+      : undefined,
     D5: each(all(".ns-action-window").filter((el) => el.querySelector(".ns-consent-actions")), ".ns-action-window",
-      (el) => !namedGroup(el), "waiting partner window cards have no group role and name."),
+      (el) => !namedGroup(el), "Waiting partner window cards with no group role and name", NOT_FOCUS),
     D6: each(all("#ns-rows .ns-row").filter((row) => row.querySelector("pre")), "#ns-rows .ns-row",
       (row) => !row.matches("[tabindex]") && !row.querySelector("summary,button,[tabindex]"),
-      "log rows with hidden detail have nothing the keyboard can reach."),
+      "Log rows with hidden detail the keyboard cannot reach"),
     D7: one("#ns-devtoggle", (el) => !el.hasAttribute("aria-pressed") && !el.hasAttribute("aria-expanded"),
       "The developer toggle exposes no state."),
     D8: each(all(".ns-w-multi"), ".ns-w-multi",
       (el) => !el.closest("fieldset")?.querySelector("legend")?.textContent.trim() && !namedGroup(el),
-      "checkbox groups have no group name."),
+      "Checkbox groups with no group name"),
     D10: modelError
       ? (model.hasAttribute("aria-invalid") && model.hasAttribute("aria-describedby")) || hint.closest('[aria-live],[role="status"],[role="alert"]')
         ? null
@@ -184,10 +194,10 @@ function pageRules(doc, watch) {
     D11: each(all("#ns-msgs > .ns-msg").filter((el) => /\b(user|bot)\b/.test(el.className) && !el.matches(".ns-consent,.ns-turn-status")),
       "#ns-msgs > .ns-msg",
       (el) => !namedGroup(el) && !/^\s*(you|assistant)\s*:/i.test(el.textContent),
-      "messages do not say who wrote them."),
+      "Messages that do not say who wrote them", ' The check accepts a named group or the English words "You:" and "Assistant:" only.'),
     D12: one("#ns-input", (el) => !el.labels?.length && !named(el), "The chat input has a placeholder and no label."),
     CONSENT: each(all(".ns-consent:not(.ns-action-window)").filter((el) => el.querySelector(".ns-consent-actions")), ".ns-consent",
-      (el) => !namedGroup(el), "waiting consent cards have no group role and name."),
+      (el) => !namedGroup(el), "Waiting consent cards with no group role and name", NOT_FOCUS),
   };
 }
 
@@ -198,7 +208,7 @@ async function logContrast(doc, axe) {
   if (!axe || !rows?.getClientRects().length || !rows.textContent.trim()) return undefined;
   const { violations, passes } = await axe.run(rows, { runOnly: { type: "rule", values: ["color-contrast"] } });
   const low = violations.flatMap((violation) => violation.nodes);
-  if (low.length) return ["#ns-rows", `${low.length} developer log texts are below the contrast minimum.`];
+  if (low.length) return ["#ns-rows", `Developer log texts below the contrast minimum: ${low.length}.`];
   return passes.length ? null : undefined;
 }
 
@@ -211,21 +221,40 @@ export async function checkPage(doc, { watch, axe = doc.defaultView?.axe } = {})
 
 // ---- runtime source ----------------------------------------------------------------
 
-// Each rule finds the code it reads (find), then looks for the defect in it (bad).
-// Code that is not found means an unknown version, so the rule reports "not checked".
-// A passed source rule means the known pattern is gone, not that the behaviour works.
+// Each rule finds the code it reads (find), then looks for the defect in it, or for the
+// absence of the repair the page rule asks for (bad). Code that is not found means an
+// unknown version, so the rule reports "not checked". A passed source rule means the
+// code shows the repair, not that the behaviour works.
+const GROUP_ROLE = /\bel\.setAttribute\("role", "(group|region|dialog|alertdialog|article)"\)/;
+const GROUP_NAME = /\bel\.setAttribute\("aria-label(ledby)?",/;
+const LIVE_TAG = /\srole="(log|status|alert)"|\saria-live="(polite|assertive)"/;
+// A card passes when the code gives its own element, el, a group role and a name.
+const unnamedCard = (code) => !(GROUP_ROLE.test(code) && GROUP_NAME.test(code));
+
 const SOURCE_RULES = {
-  D1: { find: /<[a-z]+\b[^<>]{0,200}\bid="ns-msgs"[^<>]{0,200}>/, bad: (code) => !/role="log"|aria-live=/.test(code) },
+  D1: { find: /<[a-z]+\b[^<>]{0,200}\bid="ns-msgs"[^<>]{0,200}>/, bad: (code) => !LIVE_TAG.test(code) },
   D2: { find: /function renderANodes\(\)[\s\S]{0,3000}?\n {2}\}/, bad: (code) => /createElement\("div"\);\s*el\.className = "ns-anode /.test(code) },
-  D3: { find: /<[a-z]+\b[^<>]{0,200}\bid="ns-modal"[^<>]{0,200}>[^`]{0,200}/, bad: (code) => !/^<dialog\b|role="dialog"/.test(code) },
+  D3: {
+    find: /<[a-z]+\b[^<>]{0,200}\bid="ns-modal"[^<>]{0,200}>/,
+    bad: (tag, all) => {
+      const dialog = /^<dialog\b|\srole="dialog"/.test(tag);
+      const modal = /\saria-modal="true"/.test(tag) || /\bmodal\.showModal\(/.test(all);
+      const name = /\saria-label(ledby)?="/.test(tag) || /\bmodal\.setAttribute\("aria-label(ledby)?",/.test(all);
+      return !(dialog && modal && name);
+    },
+  },
   D4: { find: /function lockWidget\([^)]{0,80}\)\s*\{[\s\S]{0,1200}?\n\}/, bad: (code) => !code.includes(".focus(") },
-  D5: { find: /setActionWindowPrompt\(\([\s\S]{0,5000}?\n {2}\}\)\);/, bad: (code) => !/setAttribute\("role"|role="/.test(code) },
+  D5: { find: /setActionWindowPrompt\(\([\s\S]{0,5000}?\n {2}\}\)\);/, bad: unnamedCard },
   D6: { find: /function addRow\([\s\S]{0,2000}?\n\}/, bad: (code) => code.includes('addEventListener("click"') && !/tabindex|tabIndex|summary|createElement\("button"\)|<button/.test(code) },
   D7: { find: /const applyDev = \(\) => \{[\s\S]{0,800}?\n {2}\};/, bad: (code) => !/aria-pressed|aria-expanded|ariaPressed|ariaExpanded/.test(code) },
   D8: { find: /function renderField\([\s\S]{0,6000}?\n\}/, bad: (code) => /const rowTag = radio \? "fieldset" : "div";/.test(code) && !/class="ns-w-multi"[^>\n]{0,80}role="group"/.test(code) },
-  D10: { find: /<[a-z]+\b[^<>]{0,200}\bid="ns-profile-hint"[^<>]{0,200}>/, bad: (code, all) => !/role=|aria-live=/.test(code) && !/aria-invalid|ariaInvalid/.test(all) },
+  D10: {
+    find: /<[a-z]+\b[^<>]{0,200}\bid="ns-profile-hint"[^<>]{0,200}>/,
+    bad: (tag, all) => !LIVE_TAG.test(tag) &&
+      !(/\bmodelEl\.setAttribute\("aria-invalid",/.test(all) && /\bmodelEl\.setAttribute\("aria-describedby",/.test(all)),
+  },
   D12: { find: /<input\b[^<>]{0,200}\bid="ns-input"[^<>]{0,300}>/, bad: (code, all) => !/aria-label/.test(code) && !/for="ns-input"/.test(all) },
-  CONSENT: { find: /className = "ns-msg bot ns-consent";[\s\S]{0,4000}?\n {2}\}\);/, bad: (code) => !/setAttribute\("role", "group"\)|role="group"/.test(code) },
+  CONSENT: { find: /className = "ns-msg bot ns-consent";[\s\S]{0,4000}?\n {2}\}\);/, bad: unnamedCard },
 };
 
 // text is the fetched runtime/ui.js, or null when it could not be read. It is only matched
@@ -237,7 +266,7 @@ export function checkRuntimeSource(text) {
     const match = find.exec(text);
     if (!match) continue;
     const line = text.slice(0, match.index).split("\n").length;
-    outcomes[id] = bad(match[0], text) ? [`runtime/ui.js:${line}`, "The runtime code has the known pattern of this defect."] : null;
+    outcomes[id] = bad(match[0], text) ? [`runtime/ui.js:${line}`, "The runtime code shows this defect pattern, or not the repair the rule looks for."] : null;
   }
   return report(SOURCE_IDS, "from source", outcomes);
 }
@@ -257,7 +286,7 @@ function partnerRules(network) {
   const names = labels.map(([, label]) => label).filter(hasText).map((label) => label.trim().toLowerCase());
   const repeated = [...new Set(names.filter((name, index) => names.indexOf(name) !== index))];
   return {
-    F1: missing.length ? ["network file link_labels", `${missing.length} partners have no name, first: ${clip(missing[0])}`] : null,
+    F1: missing.length ? ["network file link_labels", `Partners with no name: ${missing.length}. First: ${clip(missing[0])}`] : null,
     F2: repeated.length ? ["network file link_labels", `More than one partner is named: ${clip(repeated[0])}`] : null,
   };
 }
@@ -270,7 +299,7 @@ function welcomeRules(manifest) {
   const properties = widget.schema?.properties;
   if (isObject(properties) && Object.keys(properties).length) {
     const bare = Object.entries(properties).filter(([, field]) => !hasText(field?.title)).map(([key]) => key);
-    outcomes.F3 = bare.length ? [`${at}.schema.properties.${clip(bare[0])}`, `${bare.length} form fields have no title.`] : null;
+    outcomes.F3 = bare.length ? [`${at}.schema.properties.${clip(bare[0])}`, `Form fields with no title: ${bare.length}.`] : null;
   }
   return outcomes;
 }

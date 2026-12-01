@@ -55,5 +55,5 @@ nsdeploy
   JavaScript libraries.
 
 Fonts
-  fixtures/site-prefix/fonts/ holds Fredoka and Nunito under the SIL Open Font
-  License. The licence files are next to the fonts.
+  fixtures/site-prefix/fonts/ and fixtures/site-fixed/fonts/ hold Fredoka and Nunito
+  under the SIL Open Font License. The licence files are next to the fonts.
