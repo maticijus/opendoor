@@ -121,22 +121,6 @@ class AgentifiedSiteTest {
   }
 
   /**
-   * Run the read action directly and return its result.
-   *
-   * :param registry: The action registry.
-   * :return: The page state.
-   */
-  static async readState(registry) {
-    const plan = registry.prepare({
-      kind: "action",
-      action: AgentifiedSiteTest.ref(registry, READ_ACTION),
-      arguments: {},
-    });
-    const receipts = await registry.execute(plan, AgentifiedSiteTest.approve, "test-read");
-    return receipts[0].result;
-  }
-
-  /**
    * Find an action's reference by name.
    *
    * :param registry: The action registry.
@@ -160,22 +144,6 @@ class AgentifiedSiteTest {
    */
   static async approve() {
     return true;
-  }
-
-  /**
-   * The actions the runtime's own dialog was asked about, newest last.
-   */
-  static runtimeReviews = [];
-
-  /**
-   * Stand in for the runtime's own dialog: note the actions and decline them.
-   *
-   * :param items: The actions waiting for confirmation.
-   * :return: False.
-   */
-  static async recordRuntimeReview(items) {
-    AgentifiedSiteTest.runtimeReviews.push(items);
-    return false;
   }
 
   /**
@@ -234,30 +202,6 @@ class AgentifiedSiteTest {
    */
   static outsideChat(selector) {
     return null;
-  }
-
-  /**
-   * Forget which page elements were focused, so a test can see what one call focuses.
-   */
-  static clearFocus() {
-    for (const element of document.elements.values()) {
-      element.focused = false;
-    }
-  }
-
-  /**
-   * List the page elements that page code focused since clearFocus().
-   *
-   * :return: Their ids.
-   */
-  static focusedIds() {
-    const ids = [];
-    for (const [id, element] of document.elements) {
-      if (element.focused) {
-        ids.push(id);
-      }
-    }
-    return ids;
   }
 
   /**
