@@ -8,6 +8,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
+import { globSync } from "node:fs";
 
 const SCRIPTS = "vendor/agentic-web/skills/agentify-website/scripts";
 const PORT = process.env.OPENDOOR_PORT || "8220";
@@ -20,6 +21,15 @@ function run(command, args) {
   if (result.status !== 0) {
     throw new Error(`Gate failed: ${command} ${args.join(" ")} (exit ${result.status ?? result.signal})`);
   }
+}
+
+// "node --test" exits 0 when its pattern matches no file, so count the files first.
+function runTests(pattern, minFiles) {
+  const files = globSync(pattern);
+  if (files.length < minFiles) {
+    throw new Error(`Gate failed: ${pattern} matched ${files.length} files, expected at least ${minFiles}.`);
+  }
+  run(process.execPath, ["--test", pattern]);
 }
 
 async function serve() {
@@ -44,11 +54,15 @@ if (url && !caller) {
 }
 // check_partner only sends this as the Origin header, so nothing has to listen there.
 caller ||= `http://localhost:${Number(PORT) + 1}`;
+// check_partner skips the CORS check for the site's own origin and still exits 0.
+if (url && new URL(url).origin === new URL(caller).origin) {
+  throw new Error("CALLER_ORIGIN must be another site's origin.");
+}
 
 let server;
 try {
   run(process.execPath, [`${SCRIPTS}/build_network.mjs`, "site/open_door.hocon", "--manifest", "site/agent-manifest.json", "--check"]);
-  run(process.execPath, ["--test", "site/tests/*.test.mjs"]);
+  runTests("site/tests/*.test.mjs", 1);
   if (!url) {
     server = await serve();
     url = `http://127.0.0.1:${PORT}`;
