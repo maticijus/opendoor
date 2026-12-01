@@ -19,6 +19,11 @@ agentic-web
     site/tests/scripted_model.mjs, site/tests/stub_dialog.mjs,
     site/tests/stub_document.mjs, site/tests/stub_element.mjs
 
+  Written by the skill's build script (do not edit by hand):
+    site/bridge/action-bridge.html (unchanged copy of the template of that name)
+    site/bridge/agent-manifest.json, site/open_door.network.json,
+    site/agent-mcp.json, site/.well-known/
+
   Modified from the skill's templates (each file says so, except the JSON files,
   which cannot hold comments):
     site/links.json               from templates/links.json

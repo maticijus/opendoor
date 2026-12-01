@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { ActionRegistry } from "../runtime/actions.js";
 import { AgentNetwork, validateNetwork } from "../runtime/kernel.js";
-import { buildToolTable, dispatchToolCall, runAgent } from "../runtime/runner.js";
+import { runAgent } from "../runtime/runner.js";
 import { TraceBus } from "../runtime/trace.js";
 import { StubDocument } from "./stub_document.mjs";
 import { StubElement } from "./stub_element.mjs";
@@ -104,37 +104,6 @@ class AgentifiedSiteTest {
       llm: model,
       confirmWebsiteActions: confirm,
     };
-  }
-
-  /**
-   * Find the front agent's tool for a website action.
-   *
-   * :param loaded: The result of load().
-   * :param ctx: The runner context from context().
-   * :param name: The action name, without "website_".
-   * :return: The tool entry, or undefined when the front agent is not offered it.
-   */
-  static async tool(loaded, ctx, name) {
-    const spec = loaded.network.getAgentSpec(loaded.network.findFrontMan());
-    const table = await buildToolTable(ctx, spec, [], null);
-    return table.toolByName.get(`website_${name}`);
-  }
-
-  /**
-   * Find an action's reference by name.
-   *
-   * :param registry: The action registry.
-   * :param name: The action name.
-   * :return: The action reference.
-   * :raises Error: When no action with that name is registered.
-   */
-  static ref(registry, name) {
-    for (const entry of registry.catalog(AgentifiedSiteTest.scope())) {
-      if (entry.name === name) {
-        return entry.ref;
-      }
-    }
-    throw new Error(`Action ${name} is not registered.`);
   }
 
   /**
