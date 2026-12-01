@@ -1,0 +1,44 @@
+Open Door
+Copyright HEXENKRAFT s.r.o.
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository includes work from other projects. Their licences stay with them.
+
+agentic-web
+  Source: https://github.com/cognizant-ai-labs/agentic-web
+  Commit: 1bf8022e00ad86284caf13094799be49f0708112
+  Licence: Apache License 2.0 (vendor/agentic-web/LICENSE)
+
+  Unchanged copies:
+    vendor/agentic-web/LICENSE
+    vendor/agentic-web/docs/worldwide_agentic_web_mvp_spec.md
+    vendor/agentic-web/skills/agentify-website/
+    fixtures/site-prefix/ (examples/marrow_point_pizza_agentified, kept as a test
+      subject at this commit)
+    site/runtime/ (the skill's runtime folder)
+    site/tests/scripted_model.mjs, site/tests/stub_dialog.mjs,
+    site/tests/stub_document.mjs, site/tests/stub_element.mjs
+
+  Modified from the skill's templates (each file says so, except the JSON files,
+  which cannot hold comments):
+    site/links.json               from templates/links.json
+    site/open_door.hocon          from templates/network.hocon
+    site/agent-manifest.json      from templates/agent-manifest.json
+    site/site.js                  from templates/site.js
+    site/site-actions.js          from templates/site-actions.js
+    site/bridge/bridge-actions.js from templates/bridge/bridge-actions.js
+    site/index.html               from templates/standalone-index.html and
+                                  templates/assistant-section.html
+    site/assistant.css            from templates/assistant.css
+    site/tests/site.test.mjs      from templates/tests/agentified.test.mjs
+
+nsdeploy
+  The browser runtime in every runtime/ folder above is agentic-web's edited copy of
+  the nsdeploy browser runtime, https://github.com/cognizant-ai-lab/nsdeploy, at
+  commit 53a787c. Licence: Apache License 2.0 (runtime/LICENSE.txt in each copy). The
+  runtime README lists the edits. Its generated bundle also contains third-party
+  JavaScript libraries.
+
+Fonts
+  fixtures/site-prefix/fonts/ holds Fredoka and Nunito under the SIL Open Font
+  License. The licence files are next to the fonts.
