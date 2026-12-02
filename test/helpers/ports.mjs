@@ -6,6 +6,7 @@
 //   7 to 15   e2e/site/harness.mjs
 //   16 to 25  e2e/spec6/harness.mjs
 //   26 to 34  test/cli.test.mjs
+//   35 to 38  test/cli-pin.test.mjs
 const base = Number(process.env.OPENDOOR_TEST_PORT || 8300);
 if (!Number.isInteger(base) || base < 1024 || base > 65000) {
   throw new Error(`OPENDOOR_TEST_PORT must be a port number from 1024 to 65000, got ${process.env.OPENDOOR_TEST_PORT}.`);

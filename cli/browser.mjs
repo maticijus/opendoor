@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { checkPublicFiles, PAGE_IDS } from "../rules/rules.js";
 import { clean } from "./clean.mjs";
+import { pinTarget, resolverArgs } from "./pin.mjs";
 import { isUrl, reader, readPublicFiles } from "./static.mjs";
 import { startStubModel } from "./stub-llm.mjs";
 
@@ -101,16 +102,19 @@ const describe = () => {
   return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${name}"`;
 };
 
-// ports: { site, model, partner }. Calls onState(page, name) in each state.
-async function drive(target, ports, onState) {
+// ports: { site, model, partner }. pin: the address of a URL target, from pinTarget(), or null.
+// Calls onState(page, name) in each state.
+async function drive(target, ports, pin, onState) {
   const origin = isUrl(target) ? new URL(target).origin : `http://127.0.0.1:${ports.site}`;
   const allowed = [origin, `http://127.0.0.1:${ports.model}`];
   const bypass = bypassList(allowed);
   const outerTmp = process.env.TMPDIR;
   const home = mkdtempSync(path.join(tmpdir(), "opendoor-"));
   const start = isUrl(target) ? target : `${origin}/`;
-  let model, server, browser, proxy;
+  let model, server, browser, proxy, launching;
   const stop = async () => {
+    // A signal can land while Chromium is starting: wait for the launch, so Chromium is closed before home is removed.
+    await launching?.then((launched) => launched.close()).catch(() => {});
     await browser?.close().catch(() => {});
     await stopServer(server);
     model?.close();
@@ -131,14 +135,16 @@ async function drive(target, ports, onState) {
     // Playwright makes its artifacts and profile folders in os.tmpdir() before it starts Chromium. In home,
     // stop() removes them even when a signal arrives while the launch is still preparing.
     process.env.TMPDIR = home;
-    browser = await chromium.launch({
+    launching = chromium.launch({
       handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
       args: [
+        ...resolverArgs(pin),
         `--proxy-server=http://127.0.0.1:${proxy.address().port}`,
         `--proxy-bypass-list=${bypass}`,
         "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
       ],
     });
+    browser = await launching;
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
     await context.route("**/*", (route) => {
       const url = new URL(route.request().url());
@@ -292,12 +298,16 @@ async function tabWalk(page, steps = 12) {
   return { sequence, agentCards: await page.locator(".ns-anode").count(), agentCardsReached: cards.size };
 }
 
-export async function checkBrowser(target, { port = 8320 } = {}) {
+// options: { port, allowPrivate, lookup }. The last two are for pinTarget().
+export async function checkBrowser(target, { port = 8320, ...pinOptions } = {}) {
   const ports = { site: port, model: port + 1, partner: port + 2 };
+  // The host is checked for ; , and * before it is looked up, and looked up once: the browser and the reader both use that answer.
+  if (isUrl(target)) bypassList([new URL(target).origin]);
+  const pin = await pinTarget(target, pinOptions);
   const found = {};
   const passed = new Set();
   const probes = { states: {}, keyboard: {}, skipped: [] };
-  await drive(target, ports, async (page, state, skipped) => {
+  await drive(target, ports, pin, async (page, state, skipped) => {
     if (!page) return probes.skipped.push({ state, why: skipped });
     const result = await page.evaluate(() => window.__rules.checkPage(document, { watch: window.__watch }));
     for (const item of result.findings) found[item.id] ||= { ...item, state };
@@ -305,7 +315,7 @@ export async function checkBrowser(target, { port = 8320 } = {}) {
     probes.states[state] = await probe(page);
     if (state === "ready") probes.keyboard.tabOrder = await tabWalk(page);
   });
-  const read = reader(target);
+  const read = reader(target, pin);
   const files = checkPublicFiles(await readPublicFiles(read));
   const findings = [...Object.values(found), ...files.findings];
   const seen = new Set([...findings.map((item) => item.id), ...passed, ...files.passed]);

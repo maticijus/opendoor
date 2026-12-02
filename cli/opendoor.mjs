@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// opendoor check <site folder or URL> [--json] [--static] [--port N]
+// opendoor check <site folder or URL> [--json] [--static] [--allow-private] [--port N]
 // Exit 0: something was checked and nothing was found. Exit 1: findings. Exit 2: bad
 // arguments, or nothing was checked (with --static: none of D1 to D12 and the consent card was
 // checked). Exit 130 and 143: interrupted by SIGINT or SIGTERM.
@@ -8,9 +8,10 @@ import { PAGE_IDS } from "../rules/rules.js";
 import { clean, toJson } from "./clean.mjs";
 import { checkStatic, isUrl } from "./static.mjs";
 
-const USAGE = `Usage: node cli/opendoor.mjs check <site folder or URL> [--json] [--static] [--port N]
+const USAGE = `Usage: node cli/opendoor.mjs check <site folder or URL> [--json] [--static] [--allow-private] [--port N]
   --json    Print the result as JSON.
   --static  Read agent-manifest.json, the network file and runtime/ui.js, with no browser.
+  --allow-private  Check a URL whose host resolves to an internal address (loopback, private, link-local, multicast or reserved). Without it such a URL is refused. A host typed as localhost, *.localhost, 127.x or ::1 is always allowed.
   --port N  First of three loopback ports: the site server, the stub model, and a third kept for the partner address. Default 8320.
 Exit 0 when something was checked and nothing is found, 1 when there are findings.
 Exit 2 when nothing was checked (the target cannot be read or reached, or it has no assistant widget) or the arguments are wrong.
@@ -20,7 +21,7 @@ Exit 130 after SIGINT and 143 after SIGTERM.`;
 class UsageError extends Error {}
 
 function parse(argv) {
-  const options = { json: false, static: false, port: 8320, target: null };
+  const options = { json: false, static: false, allowPrivate: false, port: 8320, target: null };
   const args = [...argv];
   if (args[0] === "--help" || args[0] === "-h") return { help: true };
   if (args.shift() !== "check") throw new UsageError("The only command is check.");
@@ -28,6 +29,7 @@ function parse(argv) {
     const arg = args.shift();
     if (arg === "--json") options.json = true;
     else if (arg === "--static") options.static = true;
+    else if (arg === "--allow-private") options.allowPrivate = true;
     else if (arg === "--port") options.port = Number(args.shift());
     else if (arg.startsWith("--") || options.target) throw new UsageError(`Unexpected argument: ${arg}`);
     else options.target = arg;
@@ -86,7 +88,7 @@ try {
     if (isUrl(options.target)) {
       try { new URL(options.target); } catch { throw new Error(`Cannot read the URL ${options.target}. Nothing was checked.`); }
     }
-    const result = options.static ? await checkStatic(options.target) : await browser.checkBrowser(options.target, { port: options.port });
+    const result = options.static ? await checkStatic(options.target, options) : await browser.checkBrowser(options.target, options);
     console.log(options.json ? toJson(result) : print(result));
     process.exitCode = nothingChecked(result) ? 2 : result.findings.length ? 1 : 0;
   }
