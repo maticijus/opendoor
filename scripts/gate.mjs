@@ -16,7 +16,7 @@ const SCRIPTS = "vendor/agentic-web/skills/agentify-website/scripts";
 // The tests the gate expects to pass. A lost or emptied test file fails the gate. Raise a
 // number when tests are added. Lower it only when a test is removed on purpose.
 const MIN_SITE_TESTS = 19;
-const MIN_UNIT_TESTS = 39; // the rules, fixtures, dom and drop-in tests that `npm test` runs
+const MIN_UNIT_TESTS = 41; // the rules, fixtures, dom and drop-in tests that `npm test` runs
 const MIN_SPEC6_TESTS = 7; // one for each check in SPEC section 6
 // The origin check_partner uses when it is given none. A caller check with it repeats the first one.
 const ANY_SITE = "https://caller.example";

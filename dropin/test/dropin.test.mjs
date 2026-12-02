@@ -120,7 +120,8 @@ test("after approval the rules return 0 for the applied ids, and the patch holds
   const result = receipt.result;
   assert.deepEqual(result.applied, APPLY);
   assert.deepEqual(result.stillFound, []);
-  assert.ok(Array.isArray(result.notChecked));
+  // D4 and CONSENT need a state on screen (a form that locks, a card), so the first check cannot see them.
+  assert.deepEqual(result.notChecked, ["D4", "CONSENT"]);
 
   assert.equal(await tabReachesCards(), true, "Tab reaches an agent card");
   await page.keyboard.press("Enter");
@@ -161,4 +162,25 @@ test("a focused agent card keeps focus when the runtime draws the cards again", 
     document.querySelector("#ns-send").click();
   }));
   assert.equal(await page.evaluate(() => !!document.activeElement?.closest(".ns-anode")), true);
+});
+
+test("the card at the second place keeps focus, not the first card", async () => {
+  assert.ok((await page.locator(".ns-anode").count()) >= 2, "the fixture draws at least two agent cards");
+  await page.locator(".ns-anode").nth(1).focus();
+  await turn(page, () => page.evaluate(() => {
+    document.querySelector("#ns-input").value = "hello";
+    document.querySelector("#ns-send").click();
+  }));
+  const place = await page.evaluate(() => [...document.querySelectorAll(".ns-anode")].indexOf(document.activeElement?.closest(".ns-anode")));
+  assert.equal(place, 1);
+});
+
+test("the list of ids the drop-in can apply is fixed: the page cannot add one", async () => {
+  const listed = await page.evaluate(() => {
+    const list = window.OpenDoorDropin.allowed;
+    try { list.push("D9"); } catch { /* a frozen list refuses */ }
+    return { frozen: Object.isFrozen(list), ids: [...list] };
+  });
+  assert.equal(listed.frozen, true);
+  assert.deepEqual([...listed.ids].sort(), [...APPLY].sort());
 });
