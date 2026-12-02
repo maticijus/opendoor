@@ -17,8 +17,19 @@ async function read(url) {
     const response = await fetch(url, { credentials: "omit", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!response.ok) return { error: `HTTP ${response.status}` };
     if (Number(response.headers.get("content-length")) > MAX_BYTES) return { error: "file too large" };
-    const text = await response.text();
-    return text.length > MAX_BYTES ? { error: "file too large" } : { text };
+    // Count while reading, so a body that never ends is cut off at the cap.
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      size += part.value.length;
+      if (size > MAX_BYTES) {
+        await reader.cancel();
+        return { error: "file too large" };
+      }
+      chunks.push(part.value);
+    }
+    return { text: await new Blob(chunks).text() };
   } catch (error) {
     return { error: String(error?.message || error).slice(0, 120) };
   }

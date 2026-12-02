@@ -1,6 +1,6 @@
 # Open Door assistant. This file is the source of truth for open_door.network.json.
-# It is a template: node scripts/build-site.mjs writes site/open_door.hocon from it and from
-# site-src/config.json.  stays only when a demo address is set.
+# Edit it in site-src/open_door.hocon, not in site/. node scripts/build-site.mjs writes
+# site/open_door.hocon from it and from site-src/config.json.
 # Modified from the agentify-website template network.hocon. See NOTICE.
 #
 # Build and check from the repository root:
