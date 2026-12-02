@@ -1,16 +1,16 @@
-// Servers and a browser for the site e2e. Ports 8360 to 8379. A missing browser or a taken
-// port fails the run. Nothing is skipped.
+// Servers and a browser for the site e2e. Ports OPENDOOR_TEST_PORT + 7 to + 15 (the base is
+// 8300 when it is not set). A missing browser or a taken port fails the run. Nothing is skipped.
 //
-//   8360  Open Door (a copy of site/), opened as localhost, calls the demo at 8361
-//   8361  the demo caller: fixtures/site-prefix (the pre-fix runtime) plus the lines that
-//         let it call Open Door; it sends no CORS header on runtime/ui.js, as serve_site.mjs
-//   8362  the stub model
-//   8363  the same demo, behind a proxy that adds CORS on runtime/ui.js, as a host would
-//   8364  Open Door whose allowed_peers list is empty when it runs
-//   8365  Open Door with a demo address that names no network
-//   8366  the same demo with the Open Door script tag and its two action names, no CORS on ui.js
-//   8367  a folder that holds the demo as app/, so the site is not at the root of its origin
-//   8368  the same folder, behind the proxy that adds CORS on runtime/ui.js
+//   +7   Open Door (a copy of site/), opened as localhost, calls the demo at +8
+//   +8   the demo caller: fixtures/site-prefix (the pre-fix runtime) plus the lines that
+//        let it call Open Door; it sends no CORS header on runtime/ui.js, as serve_site.mjs
+//   +9   the stub model
+//   +10  the same demo, behind a proxy that adds CORS on runtime/ui.js, as a host would
+//   +11  Open Door whose allowed_peers list is empty when it runs
+//   +12  Open Door with a demo address that names no network
+//   +13  the same demo with the Open Door script tag and its two action names, no CORS on ui.js
+//   +14  a folder that holds the demo as app/, so the site is not at the root of its origin
+//   +15  the same folder, behind the proxy that adds CORS on runtime/ui.js
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -20,11 +20,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { writeTemplates } from "../../scripts/build-site.mjs";
+import { BASE } from "../../test/helpers/ports.mjs";
 import { startStubModel } from "./stub_model.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SKILL = path.join(ROOT, "vendor/agentic-web/skills/agentify-website/scripts");
-export const PORTS = { door: 8360, demo: 8361, model: 8362, demoCors: 8363, doorDenied: 8364, doorInvalid: 8365, demoScript: 8366, folder: 8367, folderCors: 8368 };
+export const PORTS = { door: BASE + 7, demo: BASE + 8, model: BASE + 9, demoCors: BASE + 10, doorDenied: BASE + 11, doorInvalid: BASE + 12, demoScript: BASE + 13, folder: BASE + 14, folderCors: BASE + 15 };
 export const DOOR = `http://localhost:${PORTS.door}`;
 export const DEMO = `http://127.0.0.1:${PORTS.demo}`;
 export const DEMO_CORS = `http://127.0.0.1:${PORTS.demoCors}`;

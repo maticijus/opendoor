@@ -20,11 +20,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { BASE as TEST_BASE } from "../../test/helpers/ports.mjs";
 import { startModel } from "./model.mjs";
 
 export const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const SKILL = path.join(ROOT, "vendor/agentic-web/skills/agentify-website/scripts");
-const BASE = Number(process.env.OPENDOOR_TEST_PORT || 8300) + 16;
+const BASE = TEST_BASE + 16;
 export const PORTS = { caller: BASE, byok: BASE + 1, allow: BASE + 2, model: BASE + 3, peer: BASE + 4, back: BASE + 5, trap: BASE + 6, denied: BASE + 7, bad: BASE + 8, plain: BASE + 9 };
 const at = (port) => `http://127.0.0.1:${port}`;
 export const ORIGINS = Object.fromEntries(Object.entries(PORTS).map(([name, port]) => [name, at(port)]));

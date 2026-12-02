@@ -3,6 +3,11 @@ name: pages
 # Run by hand only. Nothing deploys on a push.
 on:
   workflow_dispatch:
+    inputs:
+      caller_origin:
+        description: Origin of the demo caller site, for the partner check of the deployed site. Overrides the CALLER_ORIGIN repository variable.
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -13,6 +18,8 @@ concurrency:
 
 env:
   npm_config_update_notifier: "false"
+  # The partner check sends this as the Origin header. It must be a real caller site.
+  CALLER_ORIGIN: ${{ inputs.caller_origin || vars.CALLER_ORIGIN }}
 
 jobs:
   gate:
@@ -21,12 +28,22 @@ jobs:
     steps:
       - name: Stop unless the run is on main
         run: test "$GITHUB_REF" = refs/heads/main
+      # Without a real caller origin the second partner check repeats the first.
+      - name: Stop unless CALLER_ORIGIN names a caller site
+        run: |
+          case "$CALLER_ORIGIN" in
+            ""|https://caller.example)
+              echo "Set the CALLER_ORIGIN repository variable or the caller_origin input to the origin of the demo caller site."
+              exit 1 ;;
+          esac
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
       - run: npm run gate
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -53,7 +70,8 @@ jobs:
   live:
     needs: deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The Pages cache lasts up to 10 minutes, and the file check below waits for it.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -61,9 +79,32 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
+      # The partner checks read the host, but nothing else compares what it serves with main.
+      # A cached older copy or a missing file would pass them.
+      - name: Check that the deployed files match main
+        env:
+          URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          for try in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+            ok=1
+            for f in $(cd site && find . -type f | sed 's|^\./||'); do
+              if ! curl -fsS -H 'Cache-Control: no-cache' "${URL%/}/$f" | cmp -s - "site/$f"; then
+                echo "Not the same yet: $f"
+                ok=0
+                break
+              fi
+            done
+            if [ "$ok" = 1 ]; then
+              echo "Every file under site/ matches the deployed copy."
+              exit 0
+            fi
+            sleep 60
+          done
+          echo "The deployed site still differs from main after 15 tries."
+          exit 1
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
       - name: Run the gate against the deployed site
         run: npm run gate
         env:
           OPENDOOR_URL: ${{ needs.deploy.outputs.page_url }}
-          # Stands for any other site. The check only sends it as the Origin header.
-          CALLER_ORIGIN: https://caller.example

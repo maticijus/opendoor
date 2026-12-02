@@ -1,4 +1,4 @@
-// Serve the pre-fix fixture on loopback (ports 8340 and 8341), set its assistant up against
+// Serve the pre-fix fixture on loopback (ports OPENDOOR_TEST_PORT + 5 and + 6), set its assistant up against
 // a stub model and load the built drop-in with a plain script tag. A missing browser or a
 // taken port fails the test. Nothing is skipped.
 import { spawn } from "node:child_process";
@@ -8,12 +8,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { BASE } from "../../test/helpers/ports.mjs";
 import { startStubModel } from "../../test/helpers/stub_model.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SERVE = path.join(ROOT, "vendor/agentic-web/skills/agentify-website/scripts/serve_site.mjs");
-const SITE_PORT = 8340;
-const MODEL_PORT = 8341;
+const SITE_PORT = BASE + 5;
+const MODEL_PORT = BASE + 6;
 export const ORIGIN = `http://127.0.0.1:${SITE_PORT}`;
 
 export async function startSite(folder = "fixtures/site-prefix") {

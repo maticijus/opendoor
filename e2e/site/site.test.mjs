@@ -46,7 +46,7 @@ test("a caller served under a folder is read when it gives the folder address as
 test("a caller under a folder that gives no folder address is told to give one", async () => {
   const page = await visit(`${FOLDER}/app/`);
   await send(page, "check this assistant", () => answerCard(page, "allow"));
-  assert.match(await chatText(page), /Could not read http:\/\/127\.0\.0\.1:8368\/agent-manifest\.json: HTTP 404\. If the site is in a folder, give its folder address\./);
+  assert.ok((await chatText(page)).includes(`Could not read ${FOLDER}/agent-manifest.json: HTTP 404. If the site is in a folder, give its folder address.`));
   await page.context().close();
 });
 
@@ -109,7 +109,7 @@ test("a call to the demo site asks first, then shows its answer", async () => {
   assert.match(await chatText(page), /Stub reply\./);
   // Nothing failed. The runtime left Open Door out of the demo's tools, and the page says so as a note.
   assert.ok(!(await page.locator("#assistant-problem").isVisible()), "no alert after a call that worked");
-  assert.match(await page.locator("#assistant-note").innerText(), /skipped localhost:8360: that site is already in this request's call chain/);
+  assert.match(await page.locator("#assistant-note").innerText(), new RegExp(`skipped localhost:${PORTS.door}: that site is already in this request's call chain`));
   // The next turn starts with empty boxes.
   await send(page, "hello");
   assert.ok(!(await page.locator("#assistant-note").isVisible()));
@@ -120,7 +120,7 @@ test("a site that is not in the allowed partners is refused, with a visible line
   const page = await visit(`http://localhost:${PORTS.doorDenied}`);
   await send(page, "show me the demo", () => answerCard(page, "allow"));
   await page.locator("#assistant-problem").waitFor();
-  assert.match(await page.locator("#assistant-problem").innerText(), /did not contact 127\.0\.0\.1:8361: it is not in the allowed partners/);
+  assert.match(await page.locator("#assistant-problem").innerText(), new RegExp(`did not contact 127\\.0\\.0\\.1:${PORTS.demo}: it is not in the allowed partners`));
   assert.equal(await page.locator("#assistant-problem").getAttribute("role"), "alert");
   await page.context().close();
 });
@@ -129,7 +129,7 @@ test("an address that names no network is refused, with a visible line", async (
   const page = await visit(`http://localhost:${PORTS.doorInvalid}`);
   await send(page, "show me the demo", () => answerCard(page, "allow"));
   await page.locator("#assistant-problem").waitFor();
-  assert.match(await page.locator("#assistant-problem").innerText(), /could not run 127\.0\.0\.1:8361: it publishes no network with that name/);
+  assert.match(await page.locator("#assistant-problem").innerText(), new RegExp(`could not run 127\\.0\\.0\\.1:${PORTS.demo}: it publishes no network with that name`));
   await page.context().close();
 });
 
@@ -137,7 +137,7 @@ test("a site already in the call chain is skipped, with a visible line", async (
   const page = await visit(DOOR);
   await send(page, "show me the demo", () => answerCard(page, "allow"));
   await page.locator("#assistant-note").waitFor();
-  assert.match(await page.locator("#assistant-note").innerText(), /skipped localhost:8360: that site is already in this request's call chain/);
+  assert.match(await page.locator("#assistant-note").innerText(), new RegExp(`skipped localhost:${PORTS.door}: that site is already in this request's call chain`));
   assert.equal(await page.locator("#assistant-note").getAttribute("role"), "status");
   await page.context().close();
 });
@@ -149,6 +149,6 @@ test("a second call to the same site in one message is skipped, with a visible l
     await answerCard(page, "allow");
   });
   await page.locator("#assistant-problem").waitFor();
-  assert.match(await page.locator("#assistant-problem").innerText(), /skipped 127\.0\.0\.1:8361: /);
+  assert.match(await page.locator("#assistant-problem").innerText(), new RegExp(`skipped 127\\.0\\.0\\.1:${PORTS.demo}: `));
   await page.context().close();
 });

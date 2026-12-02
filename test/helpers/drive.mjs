@@ -8,14 +8,16 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { BASE } from "./ports.mjs";
 import { startStubModel } from "./stub_model.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SERVE = path.join(ROOT, "vendor/agentic-web/skills/agentify-website/scripts/serve_site.mjs");
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
-const SITE_PORT = 8300;
-const MODEL_PORT = 8301;
-const PARTNER = "http://127.0.0.1:8302/bridge/action-bridge.html";
+const SITE_PORT = BASE;
+const MODEL_PORT = BASE + 1;
+const PARTNER_HOST = `127.0.0.1:${BASE + 2}`;
+const PARTNER = `http://${PARTNER_HOST}/bridge/action-bridge.html`;
 
 async function serve(folder, home) {
   const server = spawn(process.execPath, [SERVE, path.join(ROOT, folder), "--port", String(SITE_PORT)], {
@@ -131,12 +133,12 @@ export async function drive(folder, collect) {
     // The consent card twice: as this site shows it (site.js names the card) and as the
     // runtime shows it on a site without that patch.
     for (const [state, ownCard] of [["consent card, site patch", false], ["consent card, runtime only", true]]) {
-      await page.evaluate(async (runtimeOnly) => {
+      await page.evaluate(async ([runtimeOnly, partnerHost]) => {
         const { AssistantMount } = await import("/site.js");
         const ask = runtimeOnly ? AssistantMount.defaultConsent : window.__nsweb.engine.onConsent;
         if (typeof ask !== "function") throw new Error("No consent hook.");
-        ask({ peerLabel: "Stub partner", peerOrigin: "127.0.0.1:8302", requestText: "Any rooms free?" });
-      }, ownCard);
+        ask({ peerLabel: "Stub partner", peerOrigin: partnerHost, requestText: "Any rooms free?" });
+      }, [ownCard, PARTNER_HOST]);
       await page.waitForSelector('.ns-consent:not(.ns-action-window) button[data-d="decline"]');
       await collect(page, state);
       await page.locator('.ns-consent:not(.ns-action-window) button[data-d="decline"]').click();

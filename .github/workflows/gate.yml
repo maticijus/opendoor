@@ -21,8 +21,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
-      - run: npm run gate
       # The lockfile pins the packages, and the playwright package pins the browser build.
       - run: npm ci --ignore-scripts
       - run: npx --no-install playwright install --with-deps --only-shell chromium
-      - run: npm test
+      # The gate runs the unit tests (npm test), the site tests and the section 6 tests.
+      - run: npm run gate
