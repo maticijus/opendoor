@@ -72,7 +72,7 @@ The seven S6 tests use a stub model and a pizza-site fixture as the caller. Each
 | 267 | A runtime that supports coded-tool bundles MUST treat them as untrusted code and apply isolation and integrity controls | MANUAL | M7: the bundle runs only in the sandbox worker, and its policy header is checked by the loopback gate step (G3). U3 covers the digest. |
 | 277 | The publisher MUST permit browser access to a network definition fetched from another origin | TEST | S6.1 and S6.4: the network file is read from another origin with no error. |
 | 305 | A runtime-supplied binding MUST NOT modify the publisher's file | TEST | S6.4: the peer receives only GET requests, so nothing writes to it. The reference runtime keeps bindings in the caller's `localStorage` (M5). |
-| 309 | Production deployments MUST use HTTPS | MANUAL | M6: the Pages site is HTTPS; `build_network --check` (G1) refuses a non-loopback http partner. The live check (T38) reads the HTTPS URL. |
+| 309 | Production deployments MUST use HTTPS | MANUAL | M6: the Pages site is HTTPS; `build_network --check` (G1) refuses a non-loopback http partner. The live check after deploy reads the HTTPS URL. |
 | 322 | The publishing origin MUST permit retrieval through standard cross-origin controls | TEST | S6.1 and S6.4: a page on another origin reads the files. |
 | 323 | Public artifact requests MUST NOT include the caller's private credentials | TEST | S6.4: requests to the peer carry no cookie and no authorization header. S6.5: the key is in none of them. |
 | 350 | When BYOK is offered, the user MUST be able to select or enter the router base URL, model and credential | TEST | S6.2: the settings panel takes a key, a router and a model, and the next model call uses them. |
