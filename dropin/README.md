@@ -29,7 +29,7 @@ A patch affects the live page only. A reload undoes it. It does not change your 
 
 ## What it checks
 
-`check_assistant` runs the page rules. Each one is passed, a finding, or not checked (the state was not on screen). A clean result is a dated record of what the rules saw. It is not a conformance claim.
+`check_assistant` runs the page rules. Each one is passed, a finding, or not checked (the state was not on screen). A clean result records what the rules saw on the page at that moment. It is not a conformance claim.
 
 The patches:
 
