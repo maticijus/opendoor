@@ -1,0 +1,79 @@
+{
+  "brand": "Open Door",
+  "networks": [
+    {
+      "name": "open_door",
+      "front_man": "open_door_guide",
+      "hocon": "./open_door.network.json",
+      "description": "Checks the assistant of an agentic website for accessibility problems and gives the fix text for each one.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Check this assistant.",
+        "What does Open Door check?",
+        "What is the fix for D2?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [{{#demo}}
+    "{{DEMO_ORIGIN}}"
+  {{/demo}}],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the origins in allowed_peers."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "open_door",
+    "front_man": "open_door_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2563eb"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "open_door",
+        "front_man": "open_door_guide",
+        "aliases": [
+          "open_door",
+          "open_door_guide"
+        ],
+        "url": "open_door"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_site_state",
+      "check_assistant",
+      "check_agent_interface",
+      "get_fix_text"
+    ]
+  }
+}

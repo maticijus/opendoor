@@ -13,7 +13,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I can tell you what Open Door is. This early build cannot check a website yet.";
+  static GREETING = "I can check the assistant on this page, tell you what Open Door checks and give the fix text for a finding. To check another site, add Open Door to that site and ask its assistant.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -29,6 +29,7 @@ export class AssistantMount {
    */
   static async start() {
     const status = document.querySelector("#assistant-status");
+    AssistantMount.fillAddresses();
     const siteBase = new URL("./", import.meta.url).href;
     try {
       // Load the runtime here, so a missing or broken runtime is reported too.
@@ -42,6 +43,8 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+      booted.engine.trace.addEventListener("event", (event) => AssistantMount.showProblem(AssistantMount.problemFrom(event.detail)));
+      AssistantMount.clearProblemsEachTurn();
       // Without a key the chat cannot answer yet. This is the same test as the
       // runtime's "API key required" badge in runtime/ui.js.
       const needsKey = !booted.engine.mockLLM
@@ -59,6 +62,102 @@ export class AssistantMount {
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /**
+   * Say in plain words what went wrong with a call to another site, for the problems the
+   * runtime reports to the model only: a site that is not on the allowed list, a network
+   * that is not published, a site already in the call chain, and a call over the limit.
+   *
+   * A site in the call chain is a note, not an alert: the runtime left that tool out and
+   * nothing failed. The other problems are alerts.
+   *
+   * :param event: A trace event of the runtime.
+   * :return: {text, alert}, or null when the event is none of those problems.
+   */
+  static problemFrom(event) {
+    const host = (url) => {
+      try {
+        return new URL(url).host;
+      } catch (error) {
+        return String(url || "that site").slice(0, 100);
+      }
+    };
+    const text = String(event.error || "");
+    if (event.kind === "tool" && event.phase === "end" && /^Policy: /.test(text)) {
+      const who = /^Policy: (\S+) is not in/.exec(text);
+      return { alert: true, text: `Open Door did not contact ${who ? who[1] : "that site"}: it is not in the allowed partners of this site, so nothing was sent.` };
+    }
+    if (event.kind === "remote_fetch" && event.phase === "end" && event.status === "error") {
+      if (/^No published network named/.test(text)) {
+        return { alert: true, text: `Open Door could not run ${event.peerOrigin || "that site"}: it publishes no network with that name, so nothing was run.` };
+      }
+      return { alert: true, text: `Open Door could not read ${event.peerOrigin || "that site"}: ${text.slice(0, 120)}.` };
+    }
+    if (event.kind === "composition_skip") {
+      return { alert: false, text: `Open Door skipped ${host(event.target)}: that site is already in this request's call chain, so it was not called again.` };
+    }
+    if (event.kind === "composition_limit") {
+      return { alert: true, text: `Open Door skipped ${event.target ? host(event.target) : event.agent || "an agent"}: ${String(event.reason || "a limit for one message was reached").slice(0, 120)}.` };
+    }
+    return null;
+  }
+
+  /**
+   * Put this site's own addresses into the page's code samples, so they stay right under
+   * any host or folder. The text in the page is the fallback.
+   */
+  static fillAddresses() {
+    const base = new URL("./", document.URL).href;
+    const fill = {
+      "#network-url": new URL("open_door", base).href,
+      "#dropin-tag": `<script src="${new URL("opendoor-dropin.js", base).href}"></script>`,
+      "#allowed-peer": new URL(base).origin,
+    };
+    for (const [selector, text] of Object.entries(fill)) {
+      const element = document.querySelector(selector);
+      if (element) {
+        element.textContent = text;
+      }
+    }
+  }
+
+  /**
+   * Add a problem to the page's alert box (role alert) or, for a note, to its status box,
+   * next to the chat. A sentence that is already there is not added again.
+   *
+   * :param problem: The result of problemFrom(), or null to do nothing.
+   */
+  static showProblem(problem) {
+    const box = document.querySelector(problem?.alert ? "#assistant-problem" : "#assistant-note");
+    if (!problem || !box) {
+      return;
+    }
+    if (![...box.children].some((child) => child.textContent === problem.text)) {
+      const line = document.createElement("p");
+      line.textContent = problem.text;
+      box.append(line);
+    }
+    box.hidden = false;
+  }
+
+  /**
+   * Empty both boxes when a new chat turn starts, so a line never stays over later turns.
+   */
+  static clearProblemsEachTurn() {
+    const bar = document.querySelector(".ns-inputbar");
+    if (!bar) {
+      return;
+    }
+    new MutationObserver(() => {
+      if (bar.dataset.turnActive !== "true") {
+        return;
+      }
+      for (const box of document.querySelectorAll("#assistant-problem, #assistant-note")) {
+        box.replaceChildren();
+        box.hidden = true;
+      }
+    }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   }
 
   /**

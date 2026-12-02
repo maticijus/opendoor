@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Open Door: modified from the agentify-website templates standalone-index.html and
+     assistant-section.html. See NOTICE. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Open Door</title>
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Open Door</h1>
+      <p>Open Door checks the assistant of an agentic website for accessibility problems and gives the fix text for each one.</p>
+    </header>
+    <main>
+      <section id="what" aria-labelledby="what-heading">
+        <h2 id="what-heading">What it is</h2>
+        <p>An agentic website has an assistant built into the page. Open Door is another assistant that checks it. It runs in your browser with your own model and key, with no server of ours and no key of ours.</p>
+        <p>The checks are fixed rules, not a model. Each finding has an id, the place it was seen and the fix text. The model is told to pass the result on as it is. The findings and fix text come from the rules.</p>
+      </section>
+
+      <section id="try" aria-labelledby="try-heading">
+        <h2 id="try-heading">Try it here</h2>
+        <ol>
+          <li>Ask Open Door below: "Check this assistant." It checks the assistant on this page. This page runs a fixed version of the runtime, so the fixed problems should not come back.</li>{{#demo}}
+          <li>Open the <a href="{{DEMO_URL}}">demo pizza site</a>. It is the upstream example kept at an old version on purpose, so the problems are still there. Add your key in its settings, then ask its assistant: "Check this assistant." Its assistant calls Open Door after you agree on a card.</li>{{/demo}}
+        </ol>
+        <p>Open Door's network address, for a site that wants to call it: <code id="network-url">open_door, in the folder of this page</code></p>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Open Door</h2>
+        <p>The assistant can check the assistant on this page, say what Open Door checks and give the fix text for a finding.</p>
+        <p class="assistant-note">Open Door has no model key of its own. Add yours in the AI model settings below. Your messages and this page's data go to the provider you choose there. You confirm anything that cannot be undone before it happens.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load.</p>
+        <div id="assistant-problem" role="alert" hidden></div>
+        <div id="assistant-note" role="status" hidden></div>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+
+      <section id="add" aria-labelledby="add-heading">
+        <h2 id="add-heading">Add it to your site</h2>
+        <p>Two ways. You can use both.</p>
+        <h3>Let your assistant call Open Door</h3>
+        <ol>
+          <li>In <code>agent-manifest.json</code>, add <code id="allowed-peer">the origin of this page</code> to <code>allowed_peers</code>.</li>
+          <li>In your network file, add the network address above to the tools of your front agent, give it a name in <code>link_labels</code>, add one line to the instructions that says when to ask it, and build the network again. If your site is in a folder, put the folder's address in that line, so Open Door can find your files.</li>
+        </ol>
+        <p>Open Door can then read your agent files and <code>runtime/ui.js</code> when your host lets another origin read them. It says so when it cannot.</p>
+        <h3>Add the script</h3>
+        <p>One script tag, loaded after your page loads the assistant:</p>
+        <pre><code id="dropin-tag">&lt;script src="opendoor-dropin.js"&gt;&lt;/script&gt;</code></pre>
+        <p>It adds two actions to your assistant: one that checks the live widget, and one that applies a fixed list of patches after the visitor approves. The steps, the manifest line it needs and its limits are in <a href="https://github.com/maticijus/opendoor/blob/main/dropin/README.md">dropin/README.md</a>.</p>
+      </section>
+
+      <section id="limits" aria-labelledby="limits-heading">
+        <h2 id="limits-heading">What it checks and what it cannot</h2>
+        <ul>
+          <li>It checks the assistant widget: the message list, the agent cards, focus after a form locks, the consent card and more. Each rule reports a finding, a pass, or "not checked" when the state was not on screen or the file could not be read.</li>
+          <li>It does not test what a screen reader says. A clean result records what the rules saw at that moment. It is not a conformance claim.</li>
+          <li>From another origin it reads only your public files. If your host does not let another origin read your agent files and <code>runtime/ui.js</code>, the checks that need them do not run and the answer says so.</li>
+          <li>The patches last until the page reloads. They do not change your files.</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

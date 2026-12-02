@@ -15,7 +15,8 @@ agentic-web
     vendor/agentic-web/skills/agentify-website/
     fixtures/site-prefix/ (examples/marrow_point_pizza_agentified, kept as a test
       subject at this commit)
-    site/runtime/ (the skill's runtime folder)
+    site/runtime/ (the skill's runtime folder, except the two files named under
+      "Modified copy" below)
     site/tests/scripted_model.mjs, site/tests/stub_dialog.mjs,
     site/tests/stub_document.mjs, site/tests/stub_element.mjs
 
@@ -41,6 +42,8 @@ agentic-web
     fixtures/site-fixed/ is fixtures/site-prefix/ with runtime/ui.js and
     runtime/README.md taken from an accessibility change to agentic-web that is not
     part of the upstream commit above. fixtures/site-fixed/FIXTURE.md names the files.
+    site/runtime/ui.js and site/runtime/README.md are the same two files, so Open Door
+    runs the fixed runtime. A test checks that they match the fixture.
 
 axe-core
   Source: https://github.com/dequelabs/axe-core

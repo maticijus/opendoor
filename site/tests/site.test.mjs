@@ -213,7 +213,7 @@ class AgentifiedSiteTest {
       assert.ok(instructions.includes("always give its link from website_"));
       assert.ok(instructions.includes("is empty or starts with \"The user declined\", \"Skipped\" or \"Error from\", it did not answer: say so."));
     }
-    assert.ok(instructions.includes("This site cannot yet check, score or fix any website or agent interface"));
+    assert.ok(instructions.includes("Never add a finding, a fix, a score or a verdict of your own."));
   }
 
   /**

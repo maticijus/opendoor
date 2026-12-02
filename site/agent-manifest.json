@@ -5,14 +5,14 @@
       "name": "open_door",
       "front_man": "open_door_guide",
       "hocon": "./open_door.network.json",
-      "description": "Answers questions about Open Door. This early build has no checks yet.",
+      "description": "Checks the assistant of an agentic website for accessibility problems and gives the fix text for each one.",
       "tags": [
         "agentified-website"
       ],
       "sample_queries": [
-        "What is Open Door?",
-        "What can this build check today?",
-        "Fix the accessibility of my site now."
+        "Check this assistant.",
+        "What does Open Door check?",
+        "What is the fix for D2?"
       ]
     }
   ],
@@ -25,7 +25,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Local agents and page-local actions only."
+    "note": "Calls only the origins in allowed_peers."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -68,7 +68,10 @@
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
-      "get_site_state"
+      "get_site_state",
+      "check_assistant",
+      "check_agent_interface",
+      "get_fix_text"
     ]
   }
 }

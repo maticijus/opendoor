@@ -96,3 +96,15 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
 }
+
+/* Open Door page sections. */
+main > section { margin-top: 32px; }
+main > section.assistant { margin-top: 48px; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; overflow-wrap: anywhere; }
+pre { overflow-x: auto; padding: 12px; background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+/* A call to another site that did not run: a plain line above the chat, with an icon-free border. */
+#assistant-problem p { margin: 4px 0; }
+#assistant-problem { margin: 8px 0; padding: 8px 12px; border: 2px solid #9a3412; border-radius: 6px; color: #7c2d12; background: #fff7ed; }
+#assistant-problem[hidden], #assistant-note[hidden] { display: none; }
+#assistant-note { margin: 8px 0; padding: 8px 12px; border: 1px solid #d0d7de; border-radius: 6px; }
+#assistant-note p { margin: 4px 0; }
