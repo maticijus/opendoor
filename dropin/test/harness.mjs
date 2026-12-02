@@ -85,14 +85,18 @@ export const send = (page, text) => turn(page, async () => {
 });
 
 // Record where focus is 120 ms after each card lock, apart from the drop-in's own watch.
+// A second call replaces the first probe: two live probes would record each lock twice.
 export const probeLocks = (page) => page.evaluate(() => {
   window.__bodyAfterLock = [];
-  new MutationObserver((records) => {
+  window.__lockProbe?.disconnect();
+  const probe = new MutationObserver((records) => {
     for (const { target, oldValue } of records) {
       if (!target.matches?.(".ns-widget.done") || /\bdone\b/.test(oldValue || "")) continue;
       setTimeout(() => window.__bodyAfterLock.push(document.activeElement === document.body), 120);
     }
-  }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+  });
+  probe.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+  window.__lockProbe = probe;
 });
 
 // The action by name, straight into its execute. Nothing asks the visitor on this path, so
