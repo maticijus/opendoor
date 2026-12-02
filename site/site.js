@@ -2,6 +2,8 @@
 // Mounts the assistant inside the existing page. Load it with:
 //   <script type="module" src="site.js"></script>
 // The page needs the mount markup from assistant-section.html.
+import { PageFixes } from "./page-fixes.js";
+
 /**
  * Boots the browser runtime in the page's assistant section.
  *
@@ -45,6 +47,7 @@ export class AssistantMount {
       booted.engine.onConsent = AssistantMount.consent;
       booted.engine.trace.addEventListener("event", (event) => AssistantMount.showProblem(AssistantMount.problemFrom(event.detail)));
       AssistantMount.clearProblemsEachTurn();
+      PageFixes.install(document.querySelector("#agent-app"));
       // Without a key the chat cannot answer yet. This is the same test as the
       // runtime's "API key required" badge in runtime/ui.js.
       const needsKey = !booted.engine.mockLLM
@@ -93,6 +96,9 @@ export class AssistantMount {
         return { alert: true, text: `Open Door could not run ${event.peerOrigin || "that site"}: it publishes no network with that name, so nothing was run.` };
       }
       return { alert: true, text: `Open Door could not read ${event.peerOrigin || "that site"}: ${text.slice(0, 120)}.` };
+    }
+    if (event.kind === "model_call" && event.phase === "end" && event.status === "error") {
+      return { alert: true, text: "The AI model did not answer. Check the key and the model in AI model settings below, then send your message again." };
     }
     if (event.kind === "composition_skip") {
       return { alert: false, text: `Open Door skipped ${host(event.target)}: that site is already in this request's call chain, so it was not called again.` };

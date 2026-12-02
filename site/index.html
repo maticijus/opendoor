@@ -10,11 +10,14 @@
     <script type="module" src="site.js"></script>
   </head>
   <body>
+    <a class="skip" href="#assistant-heading">Skip to the assistant</a>
     <header>
       <h1>Open Door</h1>
       <p>Open Door checks the assistant of an agentic website for accessibility problems and gives the fix text for each one.</p>
+      <p class="actions"><a class="button" href="#try-heading">Try it on this page</a> <a href="#add-heading">Add it to your site</a></p>
     </header>
     <main>
+      <noscript><p class="notice">This page needs JavaScript to run the assistant.</p></noscript>
       <section id="what" aria-labelledby="what-heading">
         <h2 id="what-heading">What it is</h2>
         <p>An agentic website has an assistant built into the page. Open Door is another assistant that checks it. It runs in your browser with your own model and key, with no server of ours and no key of ours.</p>
@@ -24,7 +27,7 @@
       <section id="try" aria-labelledby="try-heading">
         <h2 id="try-heading">Try it here</h2>
         <ol>
-          <li>Ask Open Door below: "Check this assistant." It checks the assistant on this page. This page runs a fixed version of the runtime, so the fixed problems should not come back.</li>
+          <li>Ask Open Door below: "Check this assistant." It checks the assistant on this page. A script on this page repairs the live widget, so the live check finds none of the listed problems there. The runtime file on this page is unchanged, so the check of the page's own files still lists D3, D5 to D8, D10 and D12 from source.</li>
         </ol>
         <p>Open Door's network address, for a site that wants to call it: <code id="network-url">open_door, in the folder of this page</code></p>
       </section>
@@ -46,6 +49,16 @@
         </div>
       </section>
 
+      <section id="result" aria-labelledby="result-heading">
+        <h2 id="result-heading">What a result looks like</h2>
+        <p>A result has three parts.</p>
+        <ul>
+          <li><strong>Findings.</strong> Each one has an id, the place it was seen and the fix text.</li>
+          <li><strong>Passed.</strong> The rules that found nothing wrong.</li>
+          <li><strong>Not checked.</strong> The rules that had nothing to look at, such as a card that was not on screen. They are not passes.</li>
+        </ul>
+      </section>
+
       <section id="add" aria-labelledby="add-heading">
         <h2 id="add-heading">Add it to your site</h2>
         <p>Two ways. You can use both.</p>
@@ -57,7 +70,7 @@
         <p>Open Door can then read your agent files and <code>runtime/ui.js</code> when your host lets another origin read them. It says so when it cannot.</p>
         <h3>Add the script</h3>
         <p>One script tag, loaded after your page loads the assistant:</p>
-        <pre><code id="dropin-tag">&lt;script src="opendoor-dropin.js"&gt;&lt;/script&gt;</code></pre>
+        <pre tabindex="0" role="region" aria-label="Script tag"><code id="dropin-tag">&lt;script src="opendoor-dropin.js"&gt;&lt;/script&gt;</code></pre>
         <p>It adds two actions to your assistant: one that checks the live widget, and one that applies a fixed list of patches after the visitor approves. The steps, the manifest line it needs and its limits are in <a href="https://github.com/maticijus/opendoor/blob/main/dropin/README.md">dropin/README.md</a>.</p>
       </section>
 
@@ -71,5 +84,8 @@
         </ul>
       </section>
     </main>
+    <footer>
+      <p><a href="https://github.com/maticijus/opendoor">Source code</a>. Apache License 2.0.</p>
+    </footer>
   </body>
 </html>

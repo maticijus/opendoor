@@ -108,3 +108,26 @@ pre { overflow-x: auto; padding: 12px; background: #f6f8fa; border: 1px solid #d
 #assistant-problem[hidden], #assistant-note[hidden] { display: none; }
 #assistant-note { margin: 8px 0; padding: 8px 12px; border: 1px solid #d0d7de; border-radius: 6px; }
 #assistant-note p { margin: 4px 0; }
+
+/* First screen, skip link, notice and footer. */
+.skip { position: absolute; left: 8px; top: -64px; padding: 8px 12px; background: #1f2328; color: #fff; border-radius: 6px; z-index: 100; }
+.skip:focus { top: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.button { display: inline-block; padding: 8px 16px; background: #1d4ed8; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.button:hover { background: #1e40af; }
+a { color: #1d4ed8; }
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.notice { padding: 8px 12px; border: 2px solid #9a3412; border-radius: 6px; color: #7c2d12; background: #fff7ed; }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid #d0d7de; color: #59636e; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+/* The developer log's grey text is too light on its row background. */
+#agent-app .ns-row .ns-meta { color: #59636e; }
+/* The runtime sets an error's red in a style attribute, so only !important can change it. */
+#agent-app .ns-row .ns-meta[style*="color"] { color: #b91c1c !important; }
+/* The runtime's log rows open with Enter or Space once page-fixes.js makes them buttons. */
+#agent-app .ns-row[role="button"]:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
+
+/* Hidden speaker name before each chat message, for screen readers. */
+#agent-app .od-speaker { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The hidden speaker node is the first child of a rich answer, so its first block loses the runtime's top-gap reset. */
+#agent-app .od-speaker + * { margin-top: 0; }
