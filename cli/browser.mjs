@@ -46,11 +46,13 @@ export function bypassList(origins) {
 const running = new Set();
 export const stopAll = () => Promise.all([...running].map((stop) => stop()));
 
-async function serve(folder, home, port) {
+// onSpawn gets the child at once, so a teardown that starts before the ready line can still stop it.
+async function serve(folder, home, port, onSpawn) {
   const server = spawn(process.execPath, [SERVE, path.resolve(folder), "--port", String(port)], {
     env: { HOME: home, TMPDIR: home, PATH: "/usr/bin:/bin" },
     stdio: ["ignore", "pipe", "pipe"],
   });
+  onSpawn(server);
   server.stderr.setEncoding("utf8").on("data", (text) => process.stderr.write(clean(text)));
   try {
     await Promise.race([
@@ -112,7 +114,10 @@ async function drive(target, ports, pin, onState) {
   const home = mkdtempSync(path.join(tmpdir(), "opendoor-"));
   const start = isUrl(target) ? target : `${origin}/`;
   let model, server, browser, proxy, launching;
-  const stop = async () => {
+  // One teardown per run: a signal and the end of the run both ask for it, and the second asker waits for the first.
+  let stopping;
+  const stop = () => (stopping ??= teardown());
+  const teardown = async () => {
     // A signal can land while Chromium is starting: wait for the launch, so Chromium is closed before home is removed.
     await launching?.then((launched) => launched.close()).catch(() => {});
     await browser?.close().catch(() => {});
@@ -127,7 +132,7 @@ async function drive(target, ports, pin, onState) {
   running.add(stop);
   try {
     model = await startStubModel(ports.model);
-    if (!isUrl(target)) server = await serve(target, home, ports.site);
+    if (!isUrl(target)) await serve(target, home, ports.site, (child) => { server = child; });
     // The CLI owns the signals: Playwright's own handlers would exit before the server child is stopped.
     proxy = await startRefusingProxy();
     // The list starts with "<-loopback>": Chromium bypasses loopback by default, so without it the proxy would never be asked.
@@ -269,8 +274,9 @@ async function drive(target, ports, pin, onState) {
         : "The page stopped the check with an error, so nothing was checked.");
     }
   } finally {
-    running.delete(stop);
+    // The run stays registered until its teardown is done: a signal now waits for it and does not exit in the middle.
     await stop();
+    running.delete(stop);
   }
 }
 

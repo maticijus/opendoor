@@ -324,6 +324,52 @@ test("when Cancel is pressed while the runtime has the chat input disabled, focu
   await page.context().close();
 });
 
+test("a partner card does not take focus from the settings model field while the visitor types, and the next key lands there", async () => {
+  const page = await visit(DOOR);
+  await page.evaluate(() => { for (const details of document.querySelectorAll("details.ns-settings, .ns-settings-advanced")) details.open = true; });
+  await page.locator("#ns-model").focus();
+  await page.keyboard.type("X");
+  const before = await page.inputValue("#ns-model");
+  await partnerCard(page);
+  await page.waitForSelector(".ns-action-window[role=group]");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "ns-model", "the card took focus from the model field");
+  await page.keyboard.type("Y");
+  assert.equal(await page.inputValue("#ns-model"), `${before}Y`);
+  assert.ok(before.endsWith("X"));
+  await page.context().close();
+});
+
+test("a partner card takes focus to its title from a checkbox of the chat widget", async () => {
+  const page = await visit(DOOR);
+  await page.evaluate(() => {
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = "yes";
+    box.id = "probe-choice";
+    document.querySelector("#ns-msgs").append(box);
+    box.focus();
+  });
+  await partnerCard(page);
+  await page.waitForSelector(".ns-action-window[role=group]");
+  assert.ok(await page.evaluate(() => document.activeElement.classList.contains("ns-consent-title")), "the card did not take focus from a checkbox");
+  await page.context().close();
+});
+
+test("a card that appeared while the chat input held text, then Cancel with the input disabled, takes focus to the card title", async () => {
+  const page = await visit(DOOR);
+  await page.locator("#ns-input").focus();
+  await page.keyboard.type("abc");
+  await partnerCard(page);
+  await page.waitForSelector(".ns-action-window[role=group]");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "ns-input");
+  await page.evaluate(() => { document.querySelector("#ns-input").disabled = true; });
+  await page.locator('.ns-action-window [data-d="cancel"]').focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => !document.querySelector(".ns-action-window .ns-consent-actions"));
+  assert.ok(await page.evaluate(() => document.activeElement.classList.contains("ns-consent-title")), "the title has focus, not the body");
+  await page.context().close();
+});
+
 test("a partner card answered while the visitor is in a page form leaves focus in that form", async () => {
   const page = await visit(DOOR);
   await page.evaluate(() => {

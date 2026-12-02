@@ -134,7 +134,7 @@ export class PageFixes {
 
   /**
    * Move focus to a card's title the first time the card is seen, when focus is in the
-   * chat (not the chat input while it holds text, where the visitor is typing) or on the
+   * chat (not a text field of the chat while it holds text, where the visitor is typing) or on the
    * page body, and not in the page's own form.
    *
    * :param card: The card.
@@ -146,7 +146,7 @@ export class PageFixes {
     }
     card.dataset.focusDone = "1";
     const active = document.activeElement;
-    if (active && active !== document.body && (!active.closest("#agent-app") || (active.id === "ns-input" && active.value))) {
+    if (active && active !== document.body && (!active.closest("#agent-app") || (active.matches("textarea, input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=reset], [type=range], [type=color], [type=file], [type=image], [type=hidden])") && active.value))) {
       return;
     }
     // tabIndex -1 lets the title take focus. Enter cannot activate a title.

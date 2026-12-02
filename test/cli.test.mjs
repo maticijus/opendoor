@@ -424,6 +424,76 @@ test("a signal on the first request to the stub model stops the site server too"
   }
 });
 
+// A preload for the CLI process only. `body` runs in it; the site server child has its own environment.
+function withHook(name, body, check) {
+  return async () => {
+    const temp = scratch(name);
+    const work = path.join(temp, "work");
+    mkdirSync(work);
+    writeFileSync(path.join(temp, "hook.mjs"), body(temp));
+    try {
+      await check({ temp, work, env: { ...process.env, TMPDIR: work, NODE_OPTIONS: `--import=${pathToFileURL(path.join(temp, "hook.mjs")).href}` } });
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  };
+}
+
+// The signal lands right after the site server is spawned, before it printed its ready line. The
+// child must be stopped anyway: its PID is gone after the CLI exits.
+test("a signal right after the site server is spawned does not leave the server running", withHook("signal-spawn", (temp) => [
+  'import cp from "node:child_process";',
+  'import { writeFileSync } from "node:fs";',
+  'import { syncBuiltinESMExports } from "node:module";',
+  "const spawn = cp.spawn;",
+  "cp.spawn = function (...args) {",
+  "  const child = spawn.apply(this, args);",
+  `  if (String(args[1]?.[0]).endsWith("serve_site.mjs")) { writeFileSync(${JSON.stringify(path.join(temp, "pid"))}, String(child.pid)); process.kill(process.pid, "SIGINT"); }`,
+  "  return child;",
+  "};",
+  "syncBuiltinESMExports();",
+].join("\n"), async ({ temp, work, env }) => {
+  const run = opendoorAsync(["check", "fixtures/site-prefix", "--port", String(BASE + 6)], { env });
+  let pid;
+  try {
+    const done = await run.done;
+    assert.equal(done.status, 130, done.err);
+    pid = Number(readFileSync(path.join(temp, "pid"), "utf8"));
+    const alive = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
+    for (let tries = 0; alive() && tries < 100; tries++) await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(alive(), false, "the site server child is still running");
+    assert.deepEqual(readdirSync(work), []);
+  } finally {
+    run.child.kill("SIGKILL");
+    if (pid) try { process.kill(pid, "SIGKILL"); } catch { /* already gone */ }
+  }
+}));
+
+// The run ends by itself, and its own teardown stops the site server; a signal lands there. The
+// CLI must wait for that teardown to finish: no temp folder is left and the exit code is the signal's.
+{
+  const [signal, code] = ["SIGINT", 130];
+  test(`a ${signal} in the run's own teardown waits for it and leaves no temp folder`, withHook(`signal-teardown-${signal}`, () => [
+    'import cp from "node:child_process";',
+    "const kill = cp.ChildProcess.prototype.kill;",
+    "let fired = false;",
+    "cp.ChildProcess.prototype.kill = function (...args) {",
+    `  if (!fired && String(this.spawnargs?.[1]).endsWith("serve_site.mjs")) { fired = true; process.kill(process.pid, "${signal}"); }`,
+    "  return kill.apply(this, args);",
+    "};",
+  ].join("\n"), async ({ work, env }) => {
+    const folder = scratch("nowidget-signal");
+    try {
+      writeFileSync(path.join(folder, "index.html"), "<!doctype html><title>x</title><p>No assistant here.</p>");
+      const run = await opendoorAsync(["check", folder, "--port", String(BASE + 4)], { env }).done;
+      assert.equal(run.status, code, run.err);
+      assert.deepEqual(readdirSync(work), []);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }));
+}
+
 test("--static runs without playwright installed", () => {
   // A production-only install has no playwright: copy the CLI and the rules next to no node_modules.
   const copy = scratch("prod");
