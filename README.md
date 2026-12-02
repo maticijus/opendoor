@@ -11,9 +11,9 @@ The checks are fixed rules in `rules/rules.js`. No model decides a finding. The 
 
 ## Try it with no key
 
-You need Node.js 22 or newer, git and a terminal. The check runs against a stub model that ships in this repository (`cli/stub-llm.mjs`). It needs no key and makes no outside call.
+You need Node.js 22 or newer, git and a terminal. The check runs against a stub model that ships in this repository (`cli/stub-llm.mjs`). It needs no key. The check itself makes no outside call; steps 1 and 2 download from the network.
 
-1. Get Open Door and its browser:
+1. Get Open Door and its browser (the browser download is about 100 MiB):
 
    ```sh
    git clone https://github.com/maticijus/opendoor.git
@@ -22,7 +22,7 @@ You need Node.js 22 or newer, git and a terminal. The check runs against a stub 
    npx playwright install chromium
    ```
 
-2. Get an agentic site to check. The upstream guesthouse example works. Keep it unchanged:
+2. Get an agentic site to check. The upstream guesthouse example works. Keep it unchanged. Run this from the `opendoor` folder, so that `../agentic-web` sits next to it:
 
    ```sh
    git clone https://github.com/cognizant-ai-labs/agentic-web.git ../agentic-web
@@ -35,7 +35,7 @@ You need Node.js 22 or newer, git and a terminal. The check runs against a stub 
    node cli/opendoor.mjs check ../agentic-web/examples/guesthouse_agentified
    ```
 
-   The command starts the site, the stub model and a browser, all on loopback. It prints each finding with its fix text. It exits with 1 when it found something. At the pinned commit it reports 13 findings: D1 to D12 and CONSENT, the page rule ids in `rules/rules.js` (`PAGE_IDS`). No test runs this example.
+   The command starts the site, the stub model and a browser, all on loopback. It prints each finding with its fix text. It exits with 1 when it found something. At the pinned commit it reports 13 findings: D1 to D12 and CONSENT. No test runs this example.
 
 ## Add Open Door to the example
 
