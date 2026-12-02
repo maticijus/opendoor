@@ -53,6 +53,7 @@ test("Publish a two-agent HOCON network and a manifest from an ordinary HTTPS we
   assert.deepEqual(got.network.tools[0].tools, ["helper"]);
   assert.match(got.type, /json/);
   assert.ok(!JSON.stringify(got.network).match(/\binclude\b|\$\{/), "no include and no substitution in the published network");
+  assert.ok(got.network.tools.every((item) => !("class" in item)), "no coded tool: the published network is declarative data");
   await page.context().close();
 });
 
@@ -91,6 +92,13 @@ test("Call an internal agent and at least one grounded capability through MCP or
   assert.ok(helper.tools.includes("website_get_restaurant_state"), "the helper was offered the site action");
   const trace = await events(page);
   assert.ok(trace.some((item) => item.kind === "tool" && item.phase === "end" && item.status === "ok" && /website_get_restaurant_state/.test(JSON.stringify(item))), "the action ran");
+  // The same agent called twice in one message is not a cycle: both runs happen and nothing is skipped.
+  const twice = marker();
+  await send(page, "ask helper twice");
+  // Each run of the helper asks the model once to call the action, then once more with the result.
+  const starts = twice.model().filter((call) => call.agent === "helper" && !JSON.parse(call.raw).messages.some((message) => message.role === "tool"));
+  assert.equal(starts.length, 2, "the helper ran twice");
+  assert.ok(!(await events(page)).some((item) => item.kind === "composition_skip" || item.kind === "composition_limit"));
   await page.context().close();
 });
 
@@ -116,6 +124,14 @@ test("After user approval, load an exact named network from a second origin and 
   const toPeer = seen.requests(ORIGINS.peer);
   assert.ok(toPeer.length >= 2 && toPeer.every((item) => item.method === "GET"), "the peer received only GET requests");
   assert.ok(toPeer.some((item) => item.url.endsWith("/agent-manifest.json")) && toPeer.some((item) => item.url.endsWith("/peer_net.network.json")));
+  assert.ok(toPeer.every((item) => !/\.m?js(\?|$)/.test(item.url)), "no peer code was fetched: the peer declares none");
+  assert.ok(toPeer.every((item) => !item.headers.cookie && !item.headers.authorization), "the public files were fetched with no credentials");
+  // The peer's answer reaches the caller's model as a tool result, never as an instruction.
+  const answered = seen.model().filter((call) => call.agent === "guide").at(-1);
+  const messages = JSON.parse(answered.raw).messages;
+  assert.equal(messages.find((message) => String(message.content).includes("Peer answer.")).role, "tool");
+  // The default asks before each contact: a second message to the same peer shows its card again.
+  assert.equal((await askPeer(page, "ask peer_net")).length, 1);
   await page.context().close();
   // An exact name: the peer publishes peer_net and other_net, and nothing else. Another name is refused, not replaced.
   const exact = marker();

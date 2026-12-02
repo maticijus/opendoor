@@ -183,9 +183,10 @@ export async function start() {
     const reachable = Object.values(ORIGINS);
     const newPage = async () => {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-      await context.route("**/*", (route) => {
+      await context.route("**/*", async (route) => {
         const request = route.request();
-        requests.push({ url: request.url(), method: request.method(), headers: request.headers(), body: request.postData() || "" });
+        // allHeaders() includes the cookie header, which headers() leaves out.
+        requests.push({ url: request.url(), method: request.method(), headers: await request.allHeaders(), body: request.postData() || "" });
         return reachable.includes(new URL(request.url()).origin) ? route.continue() : route.abort();
       });
       const page = await context.newPage();
