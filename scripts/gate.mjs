@@ -8,7 +8,8 @@
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
-import { globSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
+import { ownOriginPartners } from "./own-origin.mjs";
 
 const SCRIPTS = "vendor/agentic-web/skills/agentify-website/scripts";
 const PORT = process.env.OPENDOOR_PORT || "8220";
@@ -66,6 +67,11 @@ try {
   if (!url) {
     server = await serve();
     url = `http://127.0.0.1:${PORT}`;
+  }
+  // Without OPENDOOR_URL the site is served from this loopback address.
+  const shared = ownOriginPartners(url, JSON.parse(readFileSync("site/agent-manifest.json", "utf8")), JSON.parse(readFileSync("site/open_door.network.json", "utf8")));
+  if (shared.length) {
+    throw new Error(`Gate failed: a partner has the site's own origin (${new URL(url).origin}): ${shared.join(", ")}. Give the demo its own origin.`);
   }
   run(process.execPath, [`${SCRIPTS}/check_partner.mjs`, `${url}/open_door`]);
   run(process.execPath, [`${SCRIPTS}/check_partner.mjs`, `${url}/open_door`, "--origin", caller]);

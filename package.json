@@ -10,7 +10,9 @@
     "gate": "node scripts/gate.mjs",
     "e2e:spec6": "node --test \"e2e/spec6/*.test.mjs\"",
     "build:dropin": "node scripts/build-dropin.mjs",
-    "test": "node --test --test-timeout=120000 \"test/*.test.mjs\" \"dropin/test/*.test.mjs\""
+    "test": "node --test --test-timeout=120000 \"test/*.test.mjs\" \"dropin/test/*.test.mjs\"",
+    "build:site": "node scripts/build-site.mjs",
+    "e2e:site": "node --test --test-timeout=240000 \"e2e/site/*.test.mjs\""
   },
   "devDependencies": {
     "playwright": "1.65.1"
